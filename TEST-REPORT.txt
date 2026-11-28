@@ -1,0 +1,144 @@
+V0.28 · 宠物洗练与战斗界面修复
+基线：V0.27 HTML 手机/电脑分支。未修改 Windows 原生分支、地图、任务、存档格式、洗宠概率与战斗数值。原版素材与既有界面框架保留。
+本版：洗练界面显示宠物、变异状态、当前资质和技能、道具存量与效果；缺少道具时禁用对应操作。确认洗练改为游戏内弹窗（原有逻辑仍保留直接调用的确认保护）。取消不修改宠物和背包；确认后执行原有洗练逻辑，展示本次前后属性对照，并滚动到结果区域。对照表仅在本次页面运行期间保留，旧有洗练历史继续保存。选中技能与出战技能明确分开，出战技能有绿色标记；自动战斗和倒地时锁定不可执行的宠物指令。变异专属模型仍未匹配，不宣称原版还原完成。
+测试：Chromium/Playwright，内嵌资源、模拟 localStorage；使用脚本建立测试宠物并提供道具；自动战斗 UI 状态另有直接状态切换测试，旧逻辑回归含实际自动回合测试。真实 iPhone/HTML Keep/Safari 和云部署未验证。完整原版服务端数据、技能图标映射、变异专属模型与动画仍缺失。
+
+==== 本轮宠物专项 ====
+wash window 390x844 True
+wash window 320x568 True
+wash window 844x390 True
+wash window 568x320 True
+wash window 1280x900 True
+confirmation shows exact pet and item True
+cancel leaves pet and items intact True
+rebirth consumes once and records comparison True
+ice wash preserves aptitudes True
+skill wash preserves level and aptitudes True
+viewed skill distinct from battle skill True
+equip selected skill updates marker True
+battle pet selected skill True
+auto locks manual pet commands True
+auto stop unlocks commands True
+downed pet commands disabled True
+page errors []
+
+==== 主要UI回归 ====
+1280 900 world {'ratio': 1.538493420370946, 'overflow': 0, 'bar': True, 'canvas': [928, 603.1875]}
+1280 900 character {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 424, 'card': [520, 503]}
+1280 900 inventory {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 405, 'card': [250, 484]}
+1280 900 pet {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 461, 'card': [295, 560]}
+1280 900 pet detail {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 465, 'card': [480, 538]}
+1280 900 skills {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 388, 'card': [295, 466.640625]}
+1280 900 quests {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 165, 'card': [660, 244]}
+1280 900 map {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 811, 'card': [660, 888]}
+1280 900 system {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 221, 'card': [660, 300]}
+1280 900 cheats {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 809, 'card': [660, 886.140625]}
+1280 900 battle {'statusSeparate': True, 'overflow': 0, 'buttons': True, 'ratio': 1.538475193041626, 'canvas': [812.53125, 528.140625]}
+390 844 world {'ratio': 1.5385377942998761, 'overflow': 0, 'bar': True, 'canvas': [388, 252.1875]}
+390 844 character {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 440, 'card': [370, 524.5]}
+390 844 inventory {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 413, 'card': [250, 498]}
+390 844 pet {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 543, 'card': [295, 666]}
+390 844 pet detail {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 747, 'card': [374.390625, 832]}
+390 844 skills {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 404, 'card': [295, 488.640625]}
+390 844 quests {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 165, 'card': [366.59375, 250]}
+390 844 map {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 751, 'card': [366.59375, 832]}
+390 844 system {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 238, 'card': [366.59375, 361]}
+390 844 cheats {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 751, 'card': [366.59375, 832]}
+390 844 battle {'statusSeparate': True, 'overflow': 0, 'buttons': True, 'ratio': 1.5385377942998761, 'canvas': [388, 252.1875]}
+844 390 world {'ratio': 1.5385046205544666, 'overflow': 0, 'bar': True, 'canvas': [429.21875, 278.984375]}
+844 390 character {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 299, 'card': [520, 378]}
+844 390 inventory {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 299, 'card': [250, 378]}
+844 390 pet {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 279, 'card': [295, 378]}
+844 390 pet detail {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 305, 'card': [480, 378]}
+844 390 skills {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 299, 'card': [295, 378]}
+844 390 quests {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 165, 'card': [660, 244]}
+844 390 map {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 301, 'card': [660, 378]}
+844 390 system {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 221, 'card': [660, 300]}
+844 390 cheats {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 301, 'card': [660, 378]}
+844 390 battle {'statusSeparate': True, 'overflow': 0, 'buttons': True, 'ratio': 1.5385046205544666, 'canvas': [429.21875, 278.984375]}
+320 568 world {'ratio': 1.538554581191412, 'overflow': 0, 'bar': True, 'canvas': [318, 206.6875]}
+320 568 character {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 401, 'card': [300, 485.5]}
+320 568 inventory {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 413, 'card': [250, 498]}
+320 568 pet {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 433, 'card': [295, 556]}
+320 568 pet detail {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 471, 'card': [307.1875, 556]}
+320 568 skills {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 404, 'card': [295, 488.640625]}
+320 568 quests {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 165, 'card': [300.796875, 250]}
+320 568 map {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 475, 'card': [300.796875, 556]}
+320 568 system {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 272, 'card': [300.796875, 395]}
+320 568 cheats {'bounds': True, 'close': True, 'bodyOverflow': 0, 'bodyHeight': 475, 'card': [300.796875, 556]}
+320 568 battle {'statusSeparate': True, 'overflow': 0, 'buttons': True, 'ratio': 1.538554581191412, 'canvas': [318, 206.6875]}
+EXTRA player avatar opens panel True
+EXTRA pet avatar opens panel True
+EXTRA skill selection by touch True
+EXTRA mobile skill plane flows True
+EXTRA rotate open pet panel 844x390 True
+EXTRA rotate open pet panel 320x568 True
+EXTRA rotate open pet panel 1280x900 True
+EXTRA rotate open pet panel 390x844 True
+EXTRA chat expanded True
+EXTRA chat collapsed True
+EXTRA minimap click uses displayed location True
+ISSUES [] ERRORS []
+
+==== 原有游戏回归 ====
+boot object []
+create True
+legacy compatibility True
+quest duplicate guard True
+duel and duplicate settlement True
+capture tutorial True
+main quest travel True
+quest completion True
+22 creatures True
+normal capture True
+reload active encounter to map True
+save normalization True
+recovery True
+skill learning and capped book True
+ordinary wash True
+pet evolution True
+commission True
+shop catalog True
+backup recovery True
+UI 1280x900 True
+UI 844x390 True
+UI 390x844 True
+automatic round setup True
+automatic stops at five True
+escape clears battle and timer True
+errors []
+
+==== 新手场景回归 ====
+boot True
+create True
+actual map loaded True
+path ruohua True
+path wangjin True
+path lvren True
+path caoxue True
+path guo True
+path liu True
+path qiannan True
+walk to Ruohua True
+accept welcome True
+complete welcome True
+walk to Wangjin True
+gift weapon True
+equip required True
+equip from bag True
+finish equipment True
+clothes shoes True
+gift pet True
+skill gift True
+chief True
+npc finder True
+search NPC True
+walk to northern exit True
+save reload True
+old save migration True
+map travel True
+view 390x844 True
+finder 390x844 True
+view 844x390 True
+finder 844x390 True
+errors []

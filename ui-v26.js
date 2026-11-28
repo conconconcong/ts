@@ -1,0 +1,21 @@
+(()=>{
+ const doc=document.documentElement,app=$('app'),start=$('startScreen'),char=$('characterScreen'),modal=$('modalRoot'),card=$('modalCard'),body=$('modalBody');
+ const activeOverlay=()=>!modal.hidden?modal:!char.hidden?char:!start.hidden?start:null;
+ function viewport(){let v=window.visualViewport;doc.style.setProperty('--v26-vh',Math.floor(v?.height||innerHeight)+'px');doc.style.setProperty('--v26-vw',Math.floor(v?.width||innerWidth)+'px');doc.style.setProperty('--v26-vtop',(v?.offsetTop||0)+'px');doc.style.setProperty('--v26-vleft',(v?.offsetLeft||0)+'px');}
+ viewport();window.addEventListener('resize',viewport);window.visualViewport?.addEventListener('resize',viewport);window.visualViewport?.addEventListener('scroll',viewport);
+ const notice=document.createElement('div');notice.className='v26-modal-notice';notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');notice.hidden=true;$('modalActions').before(notice);
+ let noticeTimer;const previousToast=showToast;showToast=function(text){previousToast(text);if(!modal.hidden){notice.textContent=String(text);notice.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{notice.hidden=true},3800);}};
+ for(const [el,label] of [[start,'游戏开始'],[char,'创建角色'],[modal,'游戏窗口']]){el.setAttribute('role','dialog');el.setAttribute('aria-label',label);el.setAttribute('aria-modal','true');}
+ const closeChar=char.querySelector('[data-close=characterScreen]');closeChar.setAttribute('aria-label','返回开始界面');closeChar.onclick=()=>showStart();
+ const choices=[...char.querySelectorAll('.class-option')];$('classGrid').setAttribute('role','radiogroup');$('classGrid').setAttribute('aria-label','选择职业');function syncChoices(){for(const c of choices){let on=c.classList.contains('active');c.setAttribute('role','radio');c.setAttribute('aria-checked',String(on));c.tabIndex=on?0:-1;}}syncChoices();$('classGrid').addEventListener('click',syncChoices);$('classGrid').addEventListener('keydown',e=>{const i=choices.indexOf(e.target);if(i<0)return;let n=e.key==='ArrowRight'||e.key==='ArrowDown'?(i+1)%choices.length:e.key==='ArrowLeft'||e.key==='ArrowUp'?(i+choices.length-1)%choices.length:-1;if(n>=0||e.key==='Enter'||e.key===' '){e.preventDefault();let c=choices[n>=0?n:i];c.click();c.focus({preventScroll:true});}});
+ let previous=null,returnFocus=null;
+ const focusables=el=>[...el.querySelectorAll('button:not(:disabled),input:not(:disabled):not([type=hidden]),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]')].filter(x=>x.getClientRects().length&&getComputedStyle(x).visibility!=='hidden');
+ function sync(){let next=activeOverlay();if(next===previous)return;let old=previous;previous=next;app.inert=!!next;for(const el of [start,char,modal])el.inert=!!next&&el!==next;if(next===modal){returnFocus=document.activeElement;body.scrollTop=0;notice.hidden=true;clearTimeout(noticeTimer);modal.setAttribute('aria-labelledby','modalTitle');}else if(old===modal){notice.hidden=true;clearTimeout(noticeTimer);if(!next&&returnFocus?.isConnected&&!returnFocus.closest('[hidden]'))returnFocus.focus({preventScroll:true});}
+ // Do not open the software keyboard automatically on touch devices.
+ if(next&&next!==old){let target=next===modal?$('modalClose'):next===char?closeChar:$('newGameBtn');target?.focus({preventScroll:true});}
+ }
+ let observer=new MutationObserver(sync);for(const el of [start,char,modal])observer.observe(el,{attributes:true,attributeFilter:['hidden']});sync();
+ // A click-drag scrolling outside a modal must not dismiss it. The original handler listens for bubbled clicks.
+ let downInside=false;modal.addEventListener('pointerdown',e=>{downInside=e.target!==modal},true);modal.addEventListener('click',e=>{if(e.target===modal&&downInside){e.stopImmediatePropagation();e.preventDefault();}downInside=false;},true);
+ document.addEventListener('keydown',e=>{if(e.key!=='Tab')return;let el=activeOverlay();if(!el)return;let items=focusables(el);if(!items.length){e.preventDefault();return;}let index=items.indexOf(document.activeElement);if(index<0||(!e.shiftKey&&index===items.length-1)||(e.shiftKey&&index===0)){e.preventDefault();(e.shiftKey?items.at(-1):items[0]).focus();}},true);
+})();

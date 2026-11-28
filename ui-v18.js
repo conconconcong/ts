@@ -1,0 +1,17 @@
+/* Visual-only overlay: preserves all prior state and command handlers. */
+(function(){
+ const art=n=>`assets/v18-${n}.png`;
+ const icons={character:'faceb3',inventory:'faceb5',pet:'faceb4',skills:'faceb7',quests:'faceb11',map:'facemap',system:'facesystem'};
+ const qb=document.getElementById('quickbar');
+ for(const [panel,icon] of Object.entries(icons)){const el=qb.querySelector(`[data-panel="${panel}"]`);if(!el)continue;const label=el.querySelector('span:last-child').textContent;el.querySelector('img').src=art(icon);el.title=label;el.setAttribute('aria-label',label);if(icon.startsWith('faceb'))el.classList.add('v18-original');}
+ for(const k of ['character','pet','inventory','skills','quests','map','system','cheats']){const el=qb.querySelector(`[data-panel="${k}"]`);if(el)qb.append(el);}
+ const cmd={skill:'textbattleskill',defend:'textbattledefense',item:'textbattleitem',capture:'textbattlecatch',pet:'textbattlesummon',auto:'textbattleauto',escape:'textbattleflee'};
+ for(const [k,n] of Object.entries(cmd)){const el=document.querySelector(`.battle-actions [data-action="${k}"]`);if(!el)continue;el.classList.add('v18-command');el.style.setProperty('--command-art',`url("${art(n)}")`);el.setAttribute('aria-label',el.textContent);}
+ const stage=document.querySelector('.world-stage');const card=document.createElement('section');card.className='side-card player-card v18-pet-status';card.hidden=true;card.innerHTML=`<div class="player-head"><div class="avatar" role="button" tabindex="0" aria-label="打开宠物"><img id="v18PetAvatar" alt="出战宠物"></div><div class="player-info"><span class="level-pill" id="v18PetLevel"></span><strong id="v18PetName"></strong></div></div>${['hp','mp','exp'].map((k,i)=>`<div class="bar-row"><span>${['气血','法力','经验'][i]}</span><div class="bar ${i?k:''}"><i id="v18Pet${k}Bar"></i></div><span id="v18Pet${k}Text"></span></div>`).join('')}`;stage.append(card);
+ card.querySelector('.avatar').onclick=()=>openPanel('pet');card.querySelector('.avatar').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPanel('pet')}};document.querySelector('.player-card:not(.v18-pet-status) .avatar').onclick=()=>openPanel('character');
+ const q=document.querySelector('.chat-card .side-title');const clear=document.createElement('button');clear.className='v18-chat-clear';clear.textContent='清屏';clear.onclick=()=>{state.chat=[];document.getElementById('chatLog').innerHTML='';saveState(true)};q.append(clear);
+ function update(){const pet=state.pet;card.hidden=!(pet&&state.petActive);if(!card.hidden){document.getElementById('v18PetName').textContent=pet.name;document.getElementById('v18PetLevel').textContent=pet.level||1;let role=typeof petRole==='function'?petRole(pet):'cat';let src=(typeof v14Sprite==='function'&&v14Sprite(pet.species||role))||A[pet.icon]||A['pet-flying-cat'];document.getElementById('v18PetAvatar').src=src;for(const k of ['hp','mp','exp']){const max=k==='exp'?100:(k==='hp'?pet.maxHp:pet.maxMp)||1;const val=Number(pet[k])||0;document.getElementById('v18Pet'+k+'Bar').style.width=Math.max(0,Math.min(100,val/max*100))+'%';document.getElementById('v18Pet'+k+'Text').textContent=k==='exp'?Math.round(val)+'%':Math.round(val)+'/'+Math.round(max);}}
+ const lev=document.getElementById('levelText');lev.textContent=String(state.player.level);const skill=document.querySelector('.battle-actions [data-action="skill"]');if(skill)skill.setAttribute('aria-label',skill.textContent);
+ }
+ const old=refreshUI;refreshUI=function(){old.apply(this,arguments);update();};update();
+})();

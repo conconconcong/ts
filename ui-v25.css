@@ -1,0 +1,32 @@
+/* V25: separate the viewport chrome, avoid cropped skill descriptions, preserve original artwork. */
+.v24-mapview .player-card:not(.v18-pet-status) .avatar,.v24-mapview .v18-pet-status .avatar{pointer-events:auto!important;cursor:pointer;touch-action:manipulation}
+.v24-mapview .player-card:not(.v18-pet-status) .avatar:focus-visible,.v24-mapview .v18-pet-status .avatar:focus-visible{outline:2px solid #ffdc65}
+.world-stage .v24-mapview .toast{top:auto!important;bottom:6px!important;left:50%!important;transform:translateX(-50%)!important;max-width:62%;font-size:12px;line-height:1.35;pointer-events:none}
+/* The minimap is drawn in the lower-right of the canvas; keep the toast in its own region. */
+.world-stage .v24-mapview .world-hint{max-width:70%;bottom:4px;pointer-events:none}
+@media (min-width:701px) and (min-height:501px){
+ .world-stage:not(.v20-fighting):not(.hud-hidden){grid-template-columns:minmax(0,1fr) 170px;max-height:none;align-items:stretch}
+ .world-stage:not(.v20-fighting) .v24-mapview{display:block;max-height:none;min-height:0;width:100%}
+ .world-stage:not(.v20-fighting) .v24-mapview canvas{width:100%!important;height:auto!important;max-height:none!important}
+ .world-stage:not(.v20-fighting) .quest-card{position:relative;inset:auto;width:auto;height:auto;align-self:start;margin:0;padding:8px;display:block}
+ .world-stage.hud-hidden:not(.v20-fighting){grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:700px){
+ .chat-card{flex:0 0 auto!important;min-height:0!important}.chat-card .chat-log{max-height:90px;min-height:32px}.chat-card.v25-chat-collapsed .chat-log,.chat-card.v25-chat-collapsed .chat-input{display:none!important}.chat-card.v25-chat-collapsed{padding-bottom:4px!important}.side-column{flex:0 0 auto!important}.app{min-height:0!important}.game-layout,.world-card{flex:0 0 auto!important}
+ .v25-chat-toggle{margin-left:auto;min-height:28px;padding:3px 8px}
+ .v07-detail .v12-original-skill{overflow:visible!important;height:auto!important;min-height:0!important}
+ .v07-detail .v12-skill{width:100%!important;height:auto!important;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:3px;position:relative!important;transform:none!important}
+ .v07-detail .v12-skill .v12-pos{position:relative!important;inset:auto!important;width:auto!important;height:auto!important;overflow:visible;min-width:0}
+ .v07-detail .v12-skill .v12-grid{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-template-rows:repeat(2,42px);gap:4px!important;justify-items:center}
+ .v07-detail .v12-grid .v07-slot{width:100%!important;max-width:48px!important;height:42px!important;min-height:42px!important}
+ .v07-detail .v12-skill .v12-info,.v07-detail .v12-skill .v12-learn{grid-column:1/-1;padding:5px;line-height:1.5;overflow-wrap:anywhere;white-space:normal}
+ .v07-detail .v12-skill .v12-learn{display:flex;align-items:flex-start;gap:6px;min-height:54px}.v07-detail .v12-learn-desc{min-width:0;flex:1;overflow:visible!important;max-height:none!important}.v07-detail .v12-learn-desc span{white-space:normal!important;overflow:visible!important;display:block!important;max-height:none!important}
+ .v07-detail .v12-skill .v12-pos>.v07-btn{height:auto!important;min-height:36px!important;line-height:1.35!important;padding:4px!important}.v07-detail .v12-perceive img{max-height:26px!important}.v07-detail .v12-library{position:static!important;width:auto!important;height:auto!important;min-height:36px;grid-column:1/-1;justify-self:stretch}
+ .v07-detail .v12-learn>.v07-btn{flex:0 0 42px;min-height:32px!important}
+}
+/* Full descriptions in original-size desktop coordinate panels can scroll instead of clipping. */
+.v10-original .v12-learn-desc{overflow:auto!important;min-height:0;max-height:100%;overscroll-behavior:contain}.v10-original .v12-learn-desc span{white-space:normal!important;overflow-wrap:anywhere}
+#modalCard .modal-head .close-x{touch-action:manipulation}
+@media (orientation:landscape) and (max-height:500px){.world-stage .battle-hud .pet-order>div:nth-child(2){display:block!important}.battle-hud .pet-order>div:nth-child(2){max-height:34px;overflow:auto}}
+.chat-card.v25-chat-collapsed .chat-log,.chat-card.v25-chat-collapsed .chat-input{display:none!important}.chat-card.v25-chat-collapsed{min-height:0!important;padding-bottom:4px!important}.v25-chat-toggle{background:var(--ui-button) center/100% 100% no-repeat!important;border:0!important;border-radius:0!important;color:#fff4d1!important;font-size:12px;padding:4px 8px;min-height:26px}
+#modalCard.v09-skinned .v12-grid .v07-slot{background-size:100% 100%!important;background-repeat:no-repeat!important;background-position:center!important}
