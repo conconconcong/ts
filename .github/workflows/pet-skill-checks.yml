@@ -1,0 +1,14 @@
+name: Pet skill checks
+on:
+  push:
+    branches: [main]
+    paths: ['pet-v30*', 'game-1.js', 'index.html', '.github/workflows/pet-skill-checks.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node pet-v30-test.cjs
