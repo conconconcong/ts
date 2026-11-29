@@ -17,7 +17,7 @@ function note(ev,target,amount,type='damage'){if(!ev||!target||!(amount>0)||!Num
 let pending=null;
 function rec(b,e,n,source){
  if(!pending||pending.b!==b||!(n>0))return;
- if(source==='dot'){pending.dot=pending.dot||event('dot','skill','持续伤害',e);pending.dot.style=e.v38DotKind==='灼烧'?'fire':'poison';note(pending.dot,e,n);return;}
+ if(source==='dot'){pending.dot=pending.dot||event('dot','skill','持续伤害',e);pending.dot.style=e.v38DotKind==='灼烧'?'fire':e.v38DotKind==='流血'?'claw':'poison';note(pending.dot,e,n);return;}
  let ev=pending.phase==='counter'?pending.counter:pending.phase==='dot'?pending.dot:source==='pet'?pending.pet:pending.hero;
  if(ev)note(ev,e,n);
 }

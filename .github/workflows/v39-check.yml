@@ -1,0 +1,20 @@
+name: V0.39 pet skill consistency
+on:
+  push:
+    branches: [main]
+    paths: ['pet-v30.js','game-1.js','battle-v31.js','v39-skill-test.cjs','.github/workflows/v39-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node --check pet-v30.js
+          node --check game-1.js
+          node --check battle-v31.js
+          node v39-skill-test.cjs
+          node pet-v30-test.cjs
+          node battle-v31-test.cjs

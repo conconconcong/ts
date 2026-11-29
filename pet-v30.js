@@ -3,7 +3,7 @@
 'use strict';
 const D=V30_DATA,S=D.skills,meta=new Map(V29_MODELS.filter(x=>x.kind==='pet').map(x=>[x.k,x]));
 const uniq=a=>[...new Set(a)];
-const category=k=>meta.get(k)?.category||(k==='catdemon'||k==='foxrabbit'?'妖怪':k==='goldcrow'?'神兽':'野兽');
+const category=k=>meta.get(k)?.category||(k==='foxrabbit'?'人形':k==='catdemon'?'妖怪':k==='goldcrow'?'神兽':'野兽');
 function profile(p){
  const historical=typeof p==='object'&&D.historical?.[p?.v36Identity]||((typeof p==='string'?p:p?.species)==='moonhealer'?D.historical?.['落月医者']:(typeof p==='string'?p:p?.species)==='foxrabbit'?D.historical?.['拜火教徒']:null);if(historical)return historical;
  const k=typeof p==='string'?p:p?.species||'cat',record=D.records[k];
@@ -115,7 +115,7 @@ v07PetStats=function(p,heal=false){
  p.hp=heal?p.maxHp:Math.min(p.maxHp,p.hp);p.mp=heal?p.maxMp:Math.min(p.maxMp,p.mp);
 };
 // All known original active attacks use the same validated engine, with target scopes and physical/magical scaling.
-const oldTurn=petTurn,legacy=new Set(['压制','撕裂','破甲','素莲','利爪猛击','撕咬','野蛮冲撞','野性冲撞','野性穿刺','毒性穿刺','注魔水冲','水魔爆']);
+const oldTurn=petTurn,legacy=new Set(['压制','撕裂','破甲']);
 const bounded=(x,min,max)=>Math.max(min,Math.min(max,x));
 function scopeTargets(b,target,scope,random=Math.random){
  if(!b.enemies)return [];
@@ -133,7 +133,7 @@ function scopeTargets(b,target,scope,random=Math.random){
 }
 function status(e,kind,damage,rank){
  if(kind==='random')kind=['burn','poison','armor','stun','slow'][rand(0,4)];
- if(['burn','poison','bleed'].includes(kind)){e.v08Bleed=3;e.v08BleedDamage=Math.max(2,Math.round(damage*.16));e.v38DotKind={burn:'灼烧',poison:'中毒',bleed:'流血'}[kind];return e.v38DotKind;}
+ if(['burn','poison','bleed'].includes(kind)){e.v08Bleed=3;e.v39DotRound=state.battle?.round;e.v08BleedDamage=Math.max(2,Math.round(damage*.16));e.v38DotKind={burn:'灼烧',poison:'中毒',bleed:'流血'}[kind];return e.v38DotKind;}
  if(kind==='armor'){e.v08Armor=3;return '破甲';}
  if(kind==='stun'&&Math.random()<Math.min(.5,.2+rank*.025)){e.v16Stun=1;return '晕眩';}
  if(kind==='slow'){e.v30Slow=2;return '迟缓';}
@@ -155,7 +155,7 @@ petTurn=function(){
  }
  if(def.effect==='reviveAlly'||def.effect==='hitBuff')return {damage:0,message:def.effect==='reviveAlly'?'九转回魂：当前单人战斗没有可复活的倒下队友。':'月蚀：命中系统尚未恢复，暂不消耗法力。'};
  const r=bounded(Number(skill.rank)||1,1,10),cost=5+r*2;
- if(p.mp<cost)return oldTurn();
+ if(p.mp<cost){const order=b.petOrder;b.petOrder='attack';try{return oldTurn();}finally{b.petOrder=order;}}
  p.mp-=cost;p.life=Math.max(0,p.life-def.life);b.petFx='cast';b.petAt=performance.now();p.cultivation=Math.min(p.cultCap,p.cultivation+1);
  if(def.mode==='support'){
   let msg=p.name+' 使用 '+skill.name+'。';
@@ -176,8 +176,8 @@ petTurn=function(){
  const mag=def.mode==='magic',stat=mag?'spirit':'strength',power=6+p.level+v16Apt(p,stat)/10+(p.points?.[stat]||0)+(p.neidan?.level||0)*2;
  const bonus=mag?rankEffect(p,'magic'):rankEffect(p,'phys','physcrit'),buff=mag&&b.v30MagicUntil>=b.round?.2:0;
  let damage=Math.max(1,Math.round(power*(1.3+r*.16)*(1+Math.min(.5,bonus*.025)+buff+(b.v38PetBuffUntil>=b.round?.15:0))));
- if(Math.random()<Math.min(.35,(p.points?.agility||0)*.005+rankEffect(p,'crit','physcrit')*.015))damage=Math.round(damage*1.5);
- let msg=p.name+' 使用 '+skill.name+'，造成 '+damage+' 点伤害。';
+ const critical=Math.random()<Math.min(.35,(p.points?.agility||0)*.005+(mag?0:rankEffect(p,'crit','physcrit')*.015));if(critical)damage=Math.round(damage*1.5);
+ let msg=p.name+' 使用 '+skill.name+'，造成 '+damage+' 点伤害。'+(critical?' 暴击！':'');
  const mainStatus=status(target,def.effect,damage,r);if(mainStatus)msg+=' '+target.name+'：'+mainStatus+'。';
  if(def.effect==='drain'||def.effect==='manaBurn'){
   if(Number.isFinite(target.mp)){let v=Math.min(target.mp,4+r*3);target.mp-=v;if(def.effect==='drain')p.mp=Math.min(p.maxMp,p.mp+v);msg+=' 削减法力 '+v+'。';}
@@ -185,7 +185,7 @@ petTurn=function(){
  }
  if(def.effect==='leech'){let v=Math.min(p.maxHp-p.hp,Math.round(damage*.3));p.hp+=v;msg+=' 吸血 '+v+'。';}
  let extra=0;
- for(const foe of scopeTargets(b,target,def.scope)){const v=Math.round(damage*(def.scope==='all'?.8:.65));status(foe,def.effect,v,r);extra+=b05Hit(b,foe,v,'pet');}
+ for(const foe of scopeTargets(b,target,def.scope)){const v=Math.round(damage*(def.scope==='all'?1:.65));status(foe,def.effect,v,r);extra+=b05Hit(b,foe,v,'pet');}
  if(extra)msg+=' 其他目标共 '+extra+' 点伤害。';
  return {damage,message:msg};
 };
@@ -200,7 +200,7 @@ v20EnemyHit=function(b,heroDamage,raw=heroDamage){
  if(guard){const v=Math.min(p.hp,Math.max(1,Math.round(raw*.35)));p.hp-=v;res={hero:0,pet:v,message:'，'+p.name+' 援护承伤 '+v+'。'};}
  else res=enemyHit(b,heroDamage,raw);
  if(res.pet>0){
- const armor=Math.floor(rankEffect(p,'armor','hparmor')*1.5),dodge=rankEffect(p,'dodge')*.025+(b.v30DodgeUntil>=b.round?.15:0);
+ const magic=(b.v30CounterTarget||b.enemy)?.attackType==='magic';const armor=Math.floor(rankEffect(p,...(magic?['magicArmor']:['armor','hparmor']))*1.5),dodge=rankEffect(p,'dodge')*.025+(b.v30DodgeUntil>=b.round?.15:0);
  let final=Math.max(1,res.pet-armor);
  if(Math.random()<Math.min(.35,dodge))final=0;
  const absorb=Math.min(p.mp,Math.floor(final*Math.min(.5,rankEffect(p,'manaShield')*.04)));

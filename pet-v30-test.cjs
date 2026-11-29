@@ -5,4 +5,4 @@ for(const p of Object.values(d.records))for(const n of p.groups.flat())assert.ok
 for(const g of Object.values(d.provisional))for(const n of g.flatMap(x=>x.split('|')))assert.ok(d.skills[n],n);
 assert.ok(d.records.layer300153.groups[2].includes('火魔爆'));assert.ok(!d.records.layer300154.groups.flat().includes('火魔爆'));assert.ok(d.records.layer300155.groups[2].includes('土魔爆'));
 assert.equal(d.skills['火魔爆'].scope,'all');assert.equal(d.skills['水魔爆'].mode,'physical');assert.equal(d.skills['风魔爆'].mode,'magic');assert.equal(d.skills['浴火重生'].effect,'revive');
-assert.ok(fs.readFileSync('index.html','utf8').includes('pet-v30.js?v=38'));console.log('V0.30 syntax and skill record checks passed',Object.keys(d.skills).length,Object.keys(d.records).length);
+assert.ok(fs.readFileSync('index.html','utf8').includes('pet-v30.js?v=39'));console.log('V0.30 syntax and skill record checks passed',Object.keys(d.skills).length,Object.keys(d.records).length);
