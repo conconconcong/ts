@@ -1,0 +1,15 @@
+name: Pet spell visuals check
+on:
+  push:
+    branches: [main]
+    paths: ['pet-fx-v32.js','battle-v31.js','index.html','pet-fx-v32-test.cjs','.github/workflows/pet-fx-v32.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node pet-fx-v32-test.cjs
+      - run: node battle-v31-test.cjs

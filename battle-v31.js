@@ -79,7 +79,7 @@ doBattleAction=function(action,...args){
  if(action==='item'){const before=tr.initial.get(h)?.hp||0;const received=tr.counters.flatMap(e=>e.hits).filter(x=>x.target===h&&x.type==='damage').reduce((n,x)=>n+x.amount,0);const gain=Math.max(0,Math.min(h.maxHp-before,h.hp-before+received));note(tr.hero,h,gain,'heal');}
  if(action==='capture'&&target&&(target.captured||b.win)){tr.hero.captured=target;}
  const events=[tr.hero];if(tr.pet)events.push(tr.pet);if(tr.dot?.hits.length)events.push(tr.dot);events.push(...tr.counters);
- let at=0;for(const ev of events){ev.at=at;ev.duration=ev.who==='dot'?380:ev.who==='enemy'?480:ev.action==='skill'?690:580;ev.impact=ev.who==='dot'?100:ev.who==='enemy'?225:ev.action==='skill'?330:260;at+=ev.who==='enemy'?300:ev.who==='dot'?230:ev.duration-70;}
+ let at=0;for(const ev of events){ev.at=at;ev.duration=ev.who==='dot'?380:ev.who==='enemy'?480:ev.action==='skill'?690:580;ev.impact=ev.who==='dot'?100:ev.who==='enemy'?225:ev.action==='skill'?330:260;const timing=window.V32_PET_FX?.timing(ev);if(timing){ev.duration=timing[0];ev.impact=timing[1];}at+=ev.who==='enemy'?300:ev.who==='dot'?230:ev.duration-70;}
  tr.events=events;tr.end=Math.max(...events.map(e=>e.at+e.impact+680),at+100);
  tr.start=time();tracks.set(b,tr);b.busyUntil=tr.start+tr.end;
  return result;
@@ -143,7 +143,7 @@ function castTrail(ev,b,q){
 function moving(o,base,b,tr,elapsed){
  let ev=tr?.events.find(e=>e.caster===o&&elapsed>=e.at&&elapsed<e.at+e.duration);
  if(!ev)return {xy:base,anim:'stand',started:undefined,ev:null};
- const q=clamp((elapsed-ev.at)/ev.duration),melee=ev.action==='attack'||(ev.action==='skill'&&['slash','claw','pierce','hit'].includes(ev.style)&&ev.mode!=='magic');
+ const q=clamp((elapsed-ev.at)/ev.duration),custom=window.V32_PET_FX?.style(ev),melee=ev.action==='attack'||(custom?window.V32_PET_FX.isMelee(ev):(ev.action==='skill'&&['slash','claw','pierce','hit'].includes(ev.style)&&ev.mode!=='magic'));
  const target=ev.target?pos(b,ev.target):base;
  const stop=[target[0]+(base[0]>target[0]?65:-65),target[1]+12];
  const f=melee?eased(q)*.92:0,xy=blend(base,stop,f);
@@ -193,8 +193,9 @@ function render(){
  if(animating){
   for(const ev of tr.events){
    const local=elapsed-ev.at,impact=local-ev.impact;
-   if(local>=0&&local<ev.impact&&ev.action==='skill'){const origin=pos(b,ev.caster);glyph(origin[0],origin[1],24+local*.045,(palette[ev.style]||palette.holy)[1],.58*(1-local/ev.impact*.35),local/ev.impact);castTrail(ev,b,local/ev.impact);}
-   if(impact>=0&&impact<560){
+   const petCustom=window.V32_PET_FX?.draw(ctx,ev,b,local,pos);
+   if(!petCustom&&local>=0&&local<ev.impact&&ev.action==='skill'){const origin=pos(b,ev.caster);glyph(origin[0],origin[1],24+local*.045,(palette[ev.style]||palette.holy)[1],.58*(1-local/ev.impact*.35),local/ev.impact);castTrail(ev,b,local/ev.impact);}
+   if(!petCustom&&impact>=0&&impact<560){
     let targets=ev.targets.length?[...ev.targets]:[];
     if(!targets.length){const self=['defend','item'].includes(ev.action)||['support','heal','guard'].includes(ev.mode)||ev.name==='祈福';targets=[self?ev.caster:ev.target].filter(Boolean);}
     if(ev.captured&&!targets.includes(ev.captured))targets.push(ev.captured);
