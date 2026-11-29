@@ -119,12 +119,29 @@ try{const raw=JSON.parse(localStorage.getItem(key)||'null');if(raw&&typeof raw==
 function persist(){try{localStorage.setItem(key,JSON.stringify(settings));}catch{}}
 function getRule(name){const rule=registry[name];if(!rule)return null;const pick=settings.choices[name];if(!rule.verified&&!settings.trials&&!pick)return null;const id=rule.ids.includes(pick)?pick:rule.default;return {...rule,id,trial:!rule.verified};}
 function load(id){if(cache.has(id)){const r=cache.get(id);cache.delete(id);cache.set(id,r);return r;}const a=index?.assets?.[id];if(!a)return null;const image=new Image(),r={a,image,ready:false};image.onload=()=>{r.ready=image.naturalWidth>=a.w*a.cols&&image.naturalHeight>=a.h*Math.ceil(a.frames/a.cols);};image.onerror=()=>{r.failed=true;};cache.set(id,r);image.src=dir+a.src;while(cache.size>7){let k=[...cache.keys()].find(k=>k!=='170601'&&k!==id);if(!k)break;cache.delete(k);}return r;}
-function resolve(ev){if(ev.who!=='pet'||ev.action!=='skill')return null;const rule=ev.v34Binding||getRule(ev.name);if(!rule)return null;const r=load(rule.id);return r?.ready?{...r,scope:rule.scope,trial:rule.trial}:null;}
-function preload(name){const rule=getRule(name);if(rule)load(rule.id);}
-function timing(ev){const rule=getRule(ev.name);if(!rule||ev.who!=='pet'||ev.action!=='skill')return null;const r=resolve(ev);if(!r)return null;ev.v33Original=r.a.id;ev.v34Binding={id:rule.id,scope:rule.scope,trial:rule.trial};ev.v34Source=rule.trial?'原版素材试配':'历史画面视觉匹配';const length=r.a.frames/r.a.fps*1000;return [180+length+80,180+Math.round(length*.53)];}
+function resolve(ev){if(ev.who!=='pet'||ev.action!=='skill')return null;if(ev.v35Atlas)return ev.v35Atlas;const rule=ev.v34Binding||getRule(ev.name);if(!rule)return null;const r=load(rule.id);return r?.ready?{...r,scope:rule.scope,trial:rule.trial}:null;}
+function preload(name){const rule=getRule(name);if(rule){load(rule.id);window.V35_SOUND?.preload(rule.id);}}
+function timing(ev){const rule=getRule(ev.name);if(!rule||ev.who!=='pet'||ev.action!=='skill')return null;const r=resolve(ev);if(!r)return null;ev.v35Atlas=r;ev.v33Original=r.a.id;window.V35_SOUND?.preload(r.a.id);ev.v34Binding={id:rule.id,scope:rule.scope,trial:rule.trial};ev.v34Source=rule.trial?'原版素材试配':'历史画面视觉匹配';const length=r.a.frames/r.a.fps*1000;return [180+length+80,180+Math.round(length*.53)];}
 function targets(ev){const hits=(ev.hits||[]).filter(h=>h.type==='damage').map(h=>h.target);return [...new Set(hits.length?hits:[ev.target].filter(Boolean))];}
 function frame(ctx,r,n,x,y,factor,flip=false){const a=r.a,i=Math.max(0,Math.min(a.frames-1,Math.floor(n)));ctx.save();ctx.translate(x,y);if(flip)ctx.scale(-1,1);ctx.drawImage(r.image,(i%a.cols)*a.w,Math.floor(i/a.cols)*a.h,a.w,a.h,-a.origin[0]*factor,-a.origin[1]*factor,a.w*factor,a.h*factor);ctx.restore();}
-function draw(ctx,ev,b,local,pos){if(!ev.v33Original)return false;const r=resolve(ev);if(!r)return false;const a=r.a,lead=180,t=local-lead;if(t<0||t>=a.frames/a.fps*1000)return true;const points=targets(ev).map(o=>pos(b,o));if(!points.length)return true;ctx.save();if(r.scope==='area'){const x=points.reduce((s,p)=>s+p[0],0)/points.length,y=points.reduce((s,p)=>s+p[1],0)/points.length;const k=Math.min(.52/a.scale,355/a.w,260/a.h);frame(ctx,r,t*a.fps/1000,Math.max(145,Math.min(260,x)),y-6,k);}else for(const [x,y] of points)frame(ctx,r,t*a.fps/1000,x,y,Math.min(.62/a.scale,170/a.w,160/a.h));ctx.restore();return true;}
+function placement(a,points,scope,formation){
+ const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+ if(scope!=='area')return points.map(([x,y])=>({x,y,k:Math.min(.62/a.scale,170/a.w,160/a.h)}));
+ const p=formation?.length?formation:points;if(!p.length)return [];
+ const xs=p.map(z=>z[0]),ys=p.map(z=>z[1]),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+ const k=Math.min(.62/a.scale,Math.max(255,maxX-minX+164)/a.w,Math.max(255,maxY-minY+198)/a.h,362/a.w,400/a.h);
+ // Anchor to the complete opposing formation, not the current selected target or survivors.
+ const x=clamp((minX+maxX)/2,14+a.origin[0]*k,392-(a.w-a.origin[0])*k),y=clamp((minY+maxY)/2-6,64+a.origin[1]*k,494-(a.h-a.origin[1])*k);
+ return [{x,y,k}];
+}
+function draw(ctx,ev,b,local,pos){
+ if(!ev.v33Original)return false;const r=resolve(ev);if(!r)return false;
+ window.V35_SOUND?.tick(ev,b,local);
+ const a=r.a,t=local-180;if(t<0||t>=a.frames/a.fps*1000)return true;
+ const points=targets(ev).map(o=>pos(b,o));if(!points.length)return true;
+ const full=r.scope==='area'?(b.enemies||[b.enemy]).filter(Boolean).map(o=>pos(b,o)):null;
+ ctx.save();for(const q of placement(a,points,r.scope,full))frame(ctx,r,t*a.fps/1000,q.x,q.y,q.k);ctx.restore();return true;
+}
 function choose(name,id){if(!registry[name]?.ids.includes(id)||!index?.assets?.[id])return false;settings.choices[name]=id;persist();preload(name);return true;}
 function reset(name){delete settings.choices[name];persist();preload(name);}
 function enableTrials(v){settings.trials=!!v;persist();preloadCurrent();}
@@ -162,5 +179,5 @@ function gallery(){
 function attach(){const button=document.createElement('button');button.type='button';button.className='fx33-entry';button.textContent='原版特效';button.onclick=gallery;const target=document.querySelector('#battleHud .battle-top');if(target)target.append(button);}
 attach();
 if(typeof renderPetOrders==='function'){const old=renderPetOrders;renderPetOrders=function(...args){const result=old(...args);preloadCurrent();return result;};}
-window.V33_ORIGINAL_FX={version:'0.34',ready,timing,draw,targets,gallery,status:()=>({ready:!!index,failed,count:Object.keys(index?.assets||{}).length,choices:{...settings.choices},trials:settings.trials}),frame,registry,getRule,choose,reset,enableTrials,preload};
+window.V33_ORIGINAL_FX={version:'0.35',ready,timing,draw,targets,placement,gallery,status:()=>({ready:!!index,failed,count:Object.keys(index?.assets||{}).length,choices:{...settings.choices},trials:settings.trials}),frame,registry,getRule,choose,reset,enableTrials,preload};
 })();

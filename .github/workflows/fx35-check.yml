@@ -1,0 +1,19 @@
+name: Original sound timeline checks
+on:
+  push:
+    branches: [main]
+    paths: ['fx35-audio.js','fx35-test.cjs','assets/fx35-audio/**','.github/workflows/fx35-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node fx35-test.cjs
+      - name: Verify installed audio files if present
+        run: |
+          if [ -f assets/fx35-audio/index.json ]; then
+            node -e "const fs=require('fs'),c=require('crypto'),a=require('./assets/fx35-audio/index.json');if(Object.keys(a.atlases).length!==190||Object.keys(a.clips).length!==42)throw Error('count');for(const x of Object.values(a.clips)){let b=fs.readFileSync('assets/fx35-audio/'+x.src);if(c.createHash('sha256').update(b).digest('hex')!==x.sha256)throw Error(x.src)}"
+          fi

@@ -1,0 +1,54 @@
+name: Import V0.35 original skill sounds
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+jobs:
+  import:
+    if: github.event_name == 'workflow_dispatch' || github.event.release.tag_name == 'v0.35'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Fetch and verify exact original sound package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/fx35"
+          gh release download v0.35 --repo "$GITHUB_REPOSITORY" --pattern '*.zip' --dir "$RUNNER_TEMP/fx35"
+          cd "$RUNNER_TEMP/fx35"
+          files=(*.zip)
+          test "${#files[@]}" -eq 1
+          echo "8ca7b127afc63e026f144d6c9b83abc84d3cacb560a48198a1007d8d9f944b20  ${files[0]}" | sha256sum -c -
+          python3 - "${files[0]}" <<'PY'
+          import zipfile, json, sys, pathlib, hashlib, re
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              for n in z.namelist():
+                  p=pathlib.PurePosixPath(n)
+                  assert len(p.parts)==3 and p.parts[:2]==('assets','fx35-audio') and (p.name=='index.json' or re.fullmatch('[a-f0-9]{20}\\.mp3',p.name))
+              d=json.loads(z.read('assets/fx35-audio/index.json'))
+              assert d['version']==35 and len(d['atlases'])==190 and len(d['clips'])==42
+              assert sum(len(a['events']) for a in d['atlases'].values())==343
+              for k,c in d['clips'].items():
+                  assert c['src']==k+'.mp3'
+                  raw=z.read('assets/fx35-audio/'+c['src'])
+                  assert len(raw)==c['bytes'] and hashlib.sha256(raw).hexdigest()==c['sha256']
+              assert all(e['clip'] in d['clips'] for a in d['atlases'].values() for e in a['events'])
+              z.extractall('verified')
+          PY
+      - name: Import and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p assets/fx35-audio
+          cp -a "$RUNNER_TEMP/fx35/verified/assets/fx35-audio/." assets/fx35-audio/
+          git add assets/fx35-audio
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --cached --quiet; then git commit -m "Import verified V0.35 original skill sounds"; git push origin main; fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || echo "Pages rebuild request unavailable; check Pages settings"

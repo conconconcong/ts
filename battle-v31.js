@@ -211,7 +211,7 @@ function render(){
 drawBattle=render;
 // The original pointer listener closes over the same B05_POS array, updated in game-1.
 const mapStage=document.querySelector('.world-stage');
-const clearStage=()=>{if(!state.battle)mapStage?.classList.remove('v31-animating');};
+const clearStage=()=>{if(!state.battle){mapStage?.classList.remove('v31-animating');window.V35_SOUND?.stop();}};
 const oldClose=closeBattle;closeBattle=function(...a){const r=oldClose(...a);clearStage();return r;};
 const oldRefresh=refreshUI;refreshUI=function(...a){const r=oldRefresh(...a);clearStage();return r;};
 window.V31_BATTLE={version:'0.31',hero:HERO.slice(),pet:PET.slice(),enemy:B05_POS.map(p=>p.slice()),single:SINGLE.slice(),skillStyle,visual,tracks,render};
