@@ -1,0 +1,14 @@
+name: Battle formation and effects checks
+on:
+  push:
+    branches: [main]
+    paths: ['battle-v31*','game-1.js','index.html','.github/workflows/battle-v31-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node battle-v31-test.cjs
