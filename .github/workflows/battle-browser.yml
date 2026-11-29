@@ -1,0 +1,35 @@
+name: Battle browser smoke test
+on:
+  push:
+    branches: [main]
+    paths: ['battle-v31*','game-1.js','index.html','.github/workflows/battle-browser.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock playwright
+      - name: Choose installed Chrome or install Chromium
+        shell: bash
+        run: |
+          if command -v google-chrome >/dev/null; then
+            echo "CHROME_BIN=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - name: Run real browser smoke test
+        shell: bash
+        run: |
+          python3 -m http.server 8765 > /tmp/ts-v31-server.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..15}; do curl -fsS http://127.0.0.1:8765/index.html >/dev/null && break; sleep 1; done
+          node battle-v31-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v31-browser-screenshots
+          path: v31-browser-artifacts/
+          if-no-files-found: ignore
