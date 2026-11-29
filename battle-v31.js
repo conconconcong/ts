@@ -17,6 +17,7 @@ function note(ev,target,amount,type='damage'){if(!ev||!target||!(amount>0)||!Num
 let pending=null;
 function rec(b,e,n,source){
  if(!pending||pending.b!==b||!(n>0))return;
+ if(source==='dot'){pending.dot=pending.dot||event('dot','skill','持续伤害',e);pending.dot.style=e.v38DotKind==='灼烧'?'fire':'poison';note(pending.dot,e,n);return;}
  let ev=pending.phase==='counter'?pending.counter:pending.phase==='dot'?pending.dot:source==='pet'?pending.pet:pending.hero;
  if(ev)note(ev,e,n);
 }
@@ -29,7 +30,7 @@ const oldCast=v17Cast;
 v17Cast=function(b,e){
  const p=pending,h=state.player,q=state.pet,hp=h.hp,qp=q?.hp;
  const sel=v17Selected(),r=oldCast(b,e);
- if(p?.b===b){p.hero.name=sel.name||'人物技能';p.hero.style=skillStyle(p.hero.name,'hero');p.hero.mode=sel.d?.mode;p.hero.target=e;if(h.hp>hp)note(p.hero,h,h.hp-hp,'heal');if(q&&q.hp>qp)note(p.hero,q,q.hp-qp,'heal');if(sel.d?.mode==='guard')p.hero.style='guard';}
+ if(p?.b===b){p.hero.name=sel.name||'人物技能';p.hero.style=b.v38CastStyle||skillStyle(p.hero.name,'hero');p.hero.mode=sel.d?.mode;p.hero.target=e;if(h.hp>hp)note(p.hero,h,h.hp-hp,'heal');else if(h.hp<hp)note(p.hero,h,hp-h.hp,'damage');if(q&&q.hp>qp)note(p.hero,q,q.hp-qp,'heal');if(['guard','cleanse','buff'].includes(sel.d?.mode)){p.hero.style=sel.d.mode==='guard'?'guard':sel.d.mode==='cleanse'?'heal':'holy';p.hero.targets=[h,...(sel.d.mode!=='guard'&&q&&state.petActive?[q]:[])];}if(sel.name==='飞花溅玉')p.hero.style='poison';}
  return r;
 };
 const oldPet=petTurn;
@@ -133,7 +134,7 @@ function flashFx(style,x,y,q,from,dir=1){
  ctx.restore();
 }
 function castTrail(ev,b,q){
- if(ev.action!=='skill'||ev.mode==='heal'||ev.mode==='guard'||ev.mode==='support'||['guard','heal'].includes(ev.style))return;
+ if(ev.action!=='skill'||['heal','guard','support','cleanse','buff'].includes(ev.mode)||['guard','heal'].includes(ev.style))return;
  if(['slash','claw','hit'].includes(ev.style))return;
  const [sx,sy]=pos(b,ev.caster),[tx,ty]=pos(b,ev.target);
  if(!ev.target||ev.target===ev.caster)return;const c=palette[ev.style]||palette.holy;
@@ -170,22 +171,20 @@ function bar(x,y,o,v,ally,showMP=false){
  ctx.restore();
 }
 function floating(hit,b,q,offset=0){
- const [x,y]=pos(b,hit.target),v=hit.amount;ctx.save();ctx.globalAlpha=clamp(1-q*q);ctx.font='bold 27px Georgia, Microsoft YaHei,sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#3b241b';ctx.fillStyle=hit.type==='heal'?'#9df292':hit.type==='mana'?'#9cdbff':'#ffce69';const txt=(hit.type==='damage'?'-':'+')+Math.round(v);const yy=y-65-q*42-offset*17;ctx.strokeText(txt,x,yy);ctx.fillText(txt,x,yy);ctx.restore();
+ const [x,y]=pos(b,hit.target),v=hit.amount;ctx.save();ctx.globalAlpha=clamp(1-q*q);ctx.font='bold 27px Georgia, Microsoft YaHei,sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#3b241b';ctx.fillStyle=hit.type==='heal'?'#9df292':hit.type==='mana'?'#9cdbff':'#ffce69';const txt=(hit.type==='damage'?'-':'+')+Math.round(v);const yy=y-65-q*42-offset*17;if(!window.V38_ART?.digits(ctx,hit.type,txt,x,yy)){ctx.strokeText(txt,x,yy);ctx.fillText(txt,x,yy);}ctx.restore();
 }
 function render(){
  const b=state.battle;if(!b)return;
  const t=time(),tr=tracks.get(b),elapsed=tr?t-tr.start:Infinity,animating=!!tr&&elapsed<tr.end;
  const stage=document.querySelector('.world-stage');stage?.classList.toggle('v31-animating',animating);
- const hd=img[currentMap().bg+'-HD'],mini=img[currentMap().bg];const bg=hd?.complete&&hd.naturalWidth?hd:mini;
- if(bg?.complete&&bg.naturalWidth){let sw=bg.naturalWidth*.86,sh=Math.min(bg.naturalHeight,sw*H/W);sw=sh*W/H;ctx.drawImage(bg,(bg.naturalWidth-sw)*.5,(bg.naturalHeight-sh)*.34,sw,sh,0,0,W,H);}else{ctx.fillStyle='#92aa63';ctx.fillRect(0,0,W,H);}
- ctx.fillStyle='#18251918';ctx.fillRect(0,0,W,H);
+ if(!window.V38_ART?.background(ctx,b)){const hd=img[currentMap().bg+'-HD'],mini=img[currentMap().bg];const bg=hd?.complete&&hd.naturalWidth?hd:mini;if(bg?.complete&&bg.naturalWidth){ctx.drawImage(bg,0,0,W,H);}else{ctx.fillStyle='#786a4e';ctx.fillRect(0,0,W,H);}}
  const hero=state.player,pet=state.pet,foes=b.enemies||[b.enemy],selected=b.enemies?b.enemies[b.selected]:b.enemy;
  const ents=[];
  function add(o,base,ally,kind){
   if(!o)return;const v=visual(b,o,tr,elapsed);if(v.captured)return;
   const motion=v.hp>0?moving(o,base,b,tr,elapsed):{xy:base,anim:'down'},[x,y]=motion.xy;
-  const scale=kind==='hero'?116:kind==='pet'?106:104;
-  ents.push({y,draw:()=>{ellipse(x,y+2,kind==='hero'?28:26,8,'#172014',.32,3);if(kind==='hero')heroSprite(o,motion.anim,x,y,t,motion.started);else roleSprite(kind==='pet'?petRole(o):o.role||enemyRole(b),motion.anim,ally?'LT':'RB',x,y,scale,motion.started,t);},bar:()=>bar(base[0],base[1]-(kind==='hero'?136:124),o,v,ally,ally)});
+  const scale=kind==='hero'?108:kind==='pet'?94:96;
+  ents.push({y,draw:()=>{ellipse(x,y+2,kind==='hero'?28:26,8,'#172014',.32,3);if(kind==='hero')heroSprite(o,motion.anim,x,y,t,motion.started);else roleSprite(kind==='pet'?petRole(o):o.role||enemyRole(b),motion.anim,ally?'LT':'RB',x,y,scale,motion.started,t);},bar:()=>bar(base[0],base[1]-(kind==='hero'?128:112),o,v,ally,ally)});
   if(!ally&&!animating&&v.hp>0&&!b.win&&!b.loss&&!b.resolved){if(o===selected){ellipse(base[0],base[1]+1,43,14,'#f8db88',.9,2.5);ellipse(base[0],base[1]+1,35,11,'#fff2b0',.6,1);}if(state.petActive&&pet?.hp>0&&Number.isInteger(b.v37PetTarget)&&o.index===b.v37PetTarget){ellipse(base[0],base[1]+1,49,18,'#92e2da',.9,2);}}
  }
  for(const foe of foes)add(foe,pos(b,foe),false,'enemy');add(hero,HERO,true,'hero');if(pet&&state.petActive)add(pet,PET,true,'pet');
@@ -197,14 +196,14 @@ function render(){
    if(!petCustom&&local>=0&&local<ev.impact&&ev.action==='skill'){const origin=pos(b,ev.caster);glyph(origin[0],origin[1],24+local*.045,(palette[ev.style]||palette.holy)[1],.58*(1-local/ev.impact*.35),local/ev.impact);castTrail(ev,b,local/ev.impact);}
    if(!petCustom&&impact>=0&&impact<560){
     let targets=ev.targets.length?[...ev.targets]:[];
-    if(!targets.length){const self=['defend','item'].includes(ev.action)||['support','heal','guard'].includes(ev.mode)||ev.name==='祈福';targets=[self?ev.caster:ev.target].filter(Boolean);}
+    if(!targets.length){const self=['defend','item'].includes(ev.action)||['support','heal','guard','cleanse','buff'].includes(ev.mode)||ev.name==='祈福';targets=[self?ev.caster:ev.target].filter(Boolean);}
     if(ev.captured&&!targets.includes(ev.captured))targets.push(ev.captured);
     for(const target of targets){const [x,y]=pos(b,target);const style=ev.hits.some(h=>h.target===target&&h.type==='heal')&&ev.who==='enemy'?'fire':ev.style;flashFx(style,x,y,impact/560,pos(b,ev.caster),ev.who==='enemy'?-1:1);}
    }
    if(impact>=0&&impact<680){const count=new Map();for(const hit of ev.hits){const i=count.get(hit.target)||0;floating(hit,b,impact/680,i);count.set(hit.target,i+1);}}
   }
   const current=[...tr.events].reverse().find(e=>elapsed>=e.at&&elapsed<e.at+e.duration);
-  if(current){const txt=current.who==='hero'?'人物 · '+current.name:current.who==='pet'?'宠物 · '+current.name+(current.v34Binding?.trial?' · 试配':''):current.who==='dot'?'持续伤害':current.name+' · 反击';ctx.save();ctx.font='bold 18px Microsoft YaHei,sans-serif';ctx.textAlign='center';const w=Math.min(380,ctx.measureText(txt).width+44);ctx.fillStyle='#2e261ad9';ctx.fillRect(W/2-w/2,24,w,31);ctx.strokeStyle='#ba9b57';ctx.strokeRect(W/2-w/2,24,w,31);ctx.fillStyle='#ffe9b0';ctx.fillText(txt,W/2,46);ctx.restore();}
+  if(current){const txt=current.who==='hero'?'人物 · '+current.name:current.who==='pet'?'宠物 · '+current.name+(current.v34Binding?.trial?' · 试配':current.v33Original?'':' · 近似'):current.who==='dot'?'持续伤害':current.name+' · 反击';ctx.save();ctx.font='bold 18px Microsoft YaHei,sans-serif';ctx.textAlign='center';const w=Math.min(380,ctx.measureText(txt).width+44);ctx.fillStyle='#2e261ad9';ctx.fillRect(W/2-w/2,24,w,31);ctx.strokeStyle='#ba9b57';ctx.strokeRect(W/2-w/2,24,w,31);ctx.fillStyle='#ffe9b0';ctx.fillText(txt,W/2,46);ctx.restore();}
  }
  ents.forEach(e=>e.bar());
  window.V37_BATTLE?.frame(b,animating,tr,elapsed);

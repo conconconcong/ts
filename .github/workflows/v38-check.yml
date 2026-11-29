@@ -1,0 +1,36 @@
+name: V0.38 visual and identity checks
+on:
+  push:
+    branches: [main]
+    paths: ['art-v38.js','art-v38-browser.cjs','game-1.js','battle-v31.js','world-v17.js','pet-v30*','assets/roles38/**','.github/workflows/v38-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node --check art-v38.js
+          node --check world-v17.js
+          node --check game-1.js
+          node --check battle-v31.js
+          node battle-v31-test.cjs
+          node pet-v30-test.cjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: |
+          if command -v google-chrome >/dev/null; then
+            echo "CHROME_BIN=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - run: |
+          python3 -m http.server 8765 >/tmp/v38-http.log 2>&1 &
+          sleep 2
+          node art-v38-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v38-screenshots
+          path: v38-screenshots

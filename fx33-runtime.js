@@ -30,8 +30,8 @@ const V34_FX_RULES={
     ],
     "scope": "area",
     "default": "173101",
-    "evidence": "当前游戏的喜洋羊之声别名，沿用同一候选动画系列；非独立官方技能编号",
-    "verified": true
+    "evidence": "当前游戏的候选别名，不能证明独立技能的官方动画；仅手动试配",
+    "verified": false
   },
   "火魔爆": {
     "ids": [

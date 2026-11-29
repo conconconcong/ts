@@ -1,5 +1,5 @@
 // V0.14: local pet sandbox. Existing original sprites; no claim of server-authoritative values.
-const V14_SPECIES={cat:'野猫',rabbit:'灰野兔',sheep:'白羊',bear:'棕熊',wolf:'灰狼',graybear:'灰熊',snake:'青蛇',dog:'黄狗',chicken:'火色斗鸡',crow:'黑乌鸦',boar:'野猪',crab:'黑钳蟹',croc:'黑水鳄鱼',tiger:'猛虎',cow:'青牛',monkey:'猿猴',rat:'老鼠',catdemon:'猫妖',goldcrow:'金乌',firecrab:'火钳蟹',goldcrab:'金钳蟹',foxrabbit:'白火狡兔'};
+const V14_SPECIES={cat:'野猫',rabbit:'灰野兔',sheep:'白羊',bear:'棕熊',wolf:'灰狼',graybear:'灰熊',snake:'青蛇',dog:'黄狗',chicken:'火色斗鸡',crow:'黑乌鸦',boar:'野猪',crab:'黑钳蟹',croc:'黑水鳄鱼',tiger:'猛虎',cow:'青牛',monkey:'猿猴',rat:'老鼠',catdemon:'猫妖',goldcrow:'金乌',firecrab:'火钳蟹',goldcrab:'金钳蟹',foxrabbit:'拜火教徒'};
 const V14_CATALOG=Object.entries(V14_SPECIES).filter(([k])=>ORIGINAL_ROLES[k]);
 const V14_SKILLS=[...new Set([...Object.values(V07_SPEC).flat(),...V07_COMMON,...Object.keys(V08_BOOKS)])];
 let v14Draft=null;

@@ -865,7 +865,7 @@ const V36_WORLD_DATA={
   "enemies": {
     "redbutterfly": {
       "name": "红翼蝶女",
-      "model": "layer300207",
+      "model": "butterflyred",
       "hp": 130,
       "capture": false
     },
@@ -884,13 +884,13 @@ const V36_WORLD_DATA={
     },
     "swampguard": {
       "name": "迷梦泽侍卫",
-      "model": "layer300159",
+      "model": "earthspear_a",
       "hp": 215,
       "capture": false
     },
     "swampmage": {
       "name": "迷梦泽术士",
-      "model": "layer300194",
+      "model": "earthmage",
       "hp": 180,
       "capture": false,
       "magic": true
@@ -905,7 +905,7 @@ const V36_WORLD_DATA={
     },
     "firecultist": {
       "name": "拜火教徒",
-      "model": "layer300194",
+      "model": "foxrabbit",
       "hp": 240,
       "capture": false,
       "magic": true

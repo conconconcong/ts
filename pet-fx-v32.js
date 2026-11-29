@@ -2,7 +2,7 @@
 (function petEffects(){
 'use strict';
 const C={water:['#eaffff','#a2e8fc','#3f9be2','#3055a8'],fire:['#fff9b7','#ffd165','#f97c24','#be2f22'],wind:['#fffef0','#d3f5bc','#91cda2','#4e977b'],earth:['#fff0c1','#e1b06c','#95613b','#59442d'],thunder:['#fffde6','#e6e2ff','#9ba0ff','#6655b8'],dragon:['#fff2bb','#edc76e','#c38742','#88623b'],poison:['#ecffca','#a6df5b','#68983b','#46662c'],holy:['#fffdf4','#f3e7ae','#e3b95d','#9c793a'],dark:['#f5e0ff','#c6a0f2','#9460bd','#53326a'],mana:['#e5f7ff','#b3dfff','#6ca7e3','#4c629b'],heal:['#f5ffe7','#c5f7a5','#79c96a','#4d9957'],guard:['#ffffe8','#e3e9fd','#92a9db','#5a76ad']};
-const names={'水魔爆':'waterSpirit','火魔爆':'fireStorm','风魔爆':'windSpirit','土魔爆':'earthRise','雷魔爆':'thunderStorm','龙息·乱':'dragonBreath','注魔水冲':'waterJet','灵幻龙爪':'dragonClaw','断月十字斩':'crossSlash','吸血魔刃':'bloodBlade','法力灼烧':'manaBurn','法力吸取（物理）':'manaDrain','法力吸取（法术）':'manaDrain','毒性穿刺':'venom','素莲':'venom','祈福':'blessing','九转回魂':'blessing','援护':'protect','火焰环绕':'flameGuard','智慧祷言':'manaPrayer','元素力量（迅捷）':'windBuff','元素力量（法术）':'holyBuff','灵力冲击（离线）':'spiritBolt','羊驼之声':'soundWave','喜洋羊之声':'soundWave','三倍速冲击':'triple','野蛮冲撞':'charge','野性冲撞':'charge','冲撞':'charge','撕咬':'bite','利爪猛击':'claw','撕裂':'claw','破甲':'armorBreak','野性穿刺':'pierce','压制':'charge'};
+const names={'涌泉':'waterJet','泉涌':'waterJet','劫火':'fireStorm','生生不息':'blessing','龙吟':'protect','龙腾':'holyBuff','水魔爆':'waterSpirit','火魔爆':'fireStorm','风魔爆':'windSpirit','土魔爆':'earthRise','雷魔爆':'thunderStorm','龙息·乱':'dragonBreath','注魔水冲':'waterJet','灵幻龙爪':'dragonClaw','断月十字斩':'crossSlash','吸血魔刃':'bloodBlade','法力灼烧':'manaBurn','法力吸取（物理）':'manaDrain','法力吸取（法术）':'manaDrain','毒性穿刺':'venom','素莲':'venom','祈福':'blessing','九转回魂':'blessing','援护':'protect','火焰环绕':'flameGuard','智慧祷言':'manaPrayer','元素力量（迅捷）':'windBuff','元素力量（法术）':'holyBuff','灵力冲击（离线）':'spiritBolt','羊驼之声':'soundWave','喜洋羊之声':'soundWave','三倍速冲击':'triple','野蛮冲撞':'charge','野性冲撞':'charge','冲撞':'charge','撕咬':'bite','利爪猛击':'claw','撕裂':'claw','破甲':'armorBreak','野性穿刺':'pierce','压制':'charge'};
 const duration={waterSpirit:[950,570],fireStorm:[960,560],windSpirit:[1000,590],earthRise:[920,540],thunderStorm:[900,530],dragonBreath:[1000,600],waterJet:[720,415],dragonClaw:[700,360],crossSlash:[740,400],bloodBlade:[740,400],manaBurn:[720,405],manaDrain:[780,440],venom:[680,360],blessing:[790,390],protect:[680,340],flameGuard:[780,390],manaPrayer:[760,380],windBuff:[720,360],holyBuff:[740,370],spiritBolt:[730,420],soundWave:[800,450],triple:[740,390],charge:[640,325],bite:[600,310],claw:[620,325],armorBreak:[660,330],pierce:[660,340]};
 const melee=new Set(['crossSlash','bloodBlade','triple','charge','bite','claw','armorBreak','pierce','venom']);
 const support={blessing:'heal',protect:'guard',flameGuard:'fire',manaPrayer:'mana',windBuff:'wind',holyBuff:'holy'};
@@ -16,7 +16,7 @@ function timing(ev){return duration[style(ev)]||null;}
 function isMelee(ev){return melee.has(style(ev));}
 function actualTargets(ev,b){
  const k=style(ev), hits=ev.hits||[];const targets=[...new Set(hits.length?(k==='blessing'?hits.filter(h=>h.type==='heal'):hits.filter(h=>h.type==='damage')).map(h=>h.target):(ev.targets||[]))];
- if(k==='protect'||k==='flameGuard'||ev.name==='九转回魂'){return [state.player];}
+ if(k==='protect'||k==='flameGuard'||['九转回魂','生生不息','龙吟','龙腾'].includes(ev.name)){return [state.player];}
  if(k==='manaPrayer'||k==='windBuff'||k==='holyBuff'||ev.name==='祈福')return [ev.caster];
  if(k==='blessing')return targets.length?targets:[ev.caster];
  return targets.length?targets:[ev.target].filter(Boolean);

@@ -5,7 +5,7 @@ const D=V30_DATA,S=D.skills,meta=new Map(V29_MODELS.filter(x=>x.kind==='pet').ma
 const uniq=a=>[...new Set(a)];
 const category=k=>meta.get(k)?.category||(k==='catdemon'||k==='foxrabbit'?'妖怪':k==='goldcrow'?'神兽':'野兽');
 function profile(p){
- const historical=typeof p==='object'&&D.historical?.[p?.v36Identity];if(historical)return historical;
+ const historical=typeof p==='object'&&D.historical?.[p?.v36Identity]||((typeof p==='string'?p:p?.species)==='moonhealer'?D.historical?.['落月医者']:(typeof p==='string'?p:p?.species)==='foxrabbit'?D.historical?.['拜火教徒']:null);if(historical)return historical;
  const k=typeof p==='string'?p:p?.species||'cat',record=D.records[k];
  const native=V16_BEASTS[k]&&!(typeof p==='object'&&p?.name?.includes('飞天猫'))?V16_BEASTS[k]:null;
  if(native)return {name:native[0],source:'beastOld',status:'旧版图鉴天赋表；模型对应仍依现有识别',groups:native.slice(3),apt:native[2],category:category(k)};
@@ -133,7 +133,7 @@ function scopeTargets(b,target,scope,random=Math.random){
 }
 function status(e,kind,damage,rank){
  if(kind==='random')kind=['burn','poison','armor','stun','slow'][rand(0,4)];
- if(['burn','poison','bleed'].includes(kind)){e.v08Bleed=3;e.v08BleedDamage=Math.max(2,Math.round(damage*.16));return {burn:'灼烧',poison:'中毒',bleed:'流血'}[kind];}
+ if(['burn','poison','bleed'].includes(kind)){e.v08Bleed=3;e.v08BleedDamage=Math.max(2,Math.round(damage*.16));e.v38DotKind={burn:'灼烧',poison:'中毒',bleed:'流血'}[kind];return e.v38DotKind;}
  if(kind==='armor'){e.v08Armor=3;return '破甲';}
  if(kind==='stun'&&Math.random()<Math.min(.5,.2+rank*.025)){e.v16Stun=1;return '晕眩';}
  if(kind==='slow'){e.v30Slow=2;return '迟缓';}
@@ -147,7 +147,7 @@ petTurn=function(){
  if(b.v30RegenRound!==b.round){const r=rankEffect(p,'regen');if(r)p.mp=Math.min(p.maxMp,p.mp+r+2);b.v30RegenRound=b.round;}
  if(b.petOrder!=='skill'||!def||legacy.has(skill.name)){
   const r=oldTurn();
-  if(r.damage>0){const boost=rankEffect(p,'phys','physcrit')-(p.skillData.find(s=>s.name==='天生蛮力')?.rank||0);
+  if(r.damage>0){if(b.v38PetBuffUntil>=b.round)r.damage=Math.round(r.damage*1.15);const boost=rankEffect(p,'phys','physcrit')-(p.skillData.find(s=>s.name==='天生蛮力')?.rank||0);
    if(boost>0)r.damage=Math.round(r.damage*(1+Math.min(.4,boost*.025)));
    if(rankEffect(p,'follow')&&Math.random()<Math.min(.3,.06*rankEffect(p,'follow'))){r.damage+=Math.round((6+p.level+v16Apt(p,'spirit')/10)*.6);r.message+=' 触发元素复仇。';}
    r.message=r.message.replace(/造成 \d+ 点伤害/, '造成 '+r.damage+' 点伤害');}
@@ -175,7 +175,7 @@ petTurn=function(){
  if(!target)return {damage:0,message:p.name+' 未找到目标。'};
  const mag=def.mode==='magic',stat=mag?'spirit':'strength',power=6+p.level+v16Apt(p,stat)/10+(p.points?.[stat]||0)+(p.neidan?.level||0)*2;
  const bonus=mag?rankEffect(p,'magic'):rankEffect(p,'phys','physcrit'),buff=mag&&b.v30MagicUntil>=b.round?.2:0;
- let damage=Math.max(1,Math.round(power*(1.3+r*.16)*(1+Math.min(.5,bonus*.025)+buff)));
+ let damage=Math.max(1,Math.round(power*(1.3+r*.16)*(1+Math.min(.5,bonus*.025)+buff+(b.v38PetBuffUntil>=b.round?.15:0))));
  if(Math.random()<Math.min(.35,(p.points?.agility||0)*.005+rankEffect(p,'crit','physcrit')*.015))damage=Math.round(damage*1.5);
  let msg=p.name+' 使用 '+skill.name+'，造成 '+damage+' 点伤害。';
  const mainStatus=status(target,def.effect,damage,r);if(mainStatus)msg+=' '+target.name+'：'+mainStatus+'。';
