@@ -1,0 +1,51 @@
+name: Import V0.33 original skill atlases
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+jobs:
+  import:
+    if: github.event_name == 'workflow_dispatch' || github.event.release.tag_name == 'v0.33'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Fetch and verify exact atlas package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/fx33"
+          gh release download v0.33 --repo "$GITHUB_REPOSITORY" --pattern '*.zip' --dir "$RUNNER_TEMP/fx33"
+          cd "$RUNNER_TEMP/fx33"
+          files=(*.zip)
+          test "${#files[@]}" -eq 1
+          echo "229cd7474677ec6c5caec8cd909b7a53b1fdb704f4c6bedd57fc955bb40665ce  ${files[0]}" | sha256sum -c -
+          python3 - "${files[0]}" <<'PY'
+          import zipfile, json, sys, pathlib
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              for n in z.namelist():
+                  p=pathlib.PurePosixPath(n)
+                  assert len(p.parts)==3 and p.parts[:2]==('assets','fx33') and '..' not in p.parts
+              d=json.loads(z.read('assets/fx33/index.json'))
+              assert d['version']==33 and d['sourceCount']==695 and len(d['assets'])==294
+              for a in d['assets'].values():
+                  assert 'assets/fx33/'+a['src'] in z.namelist()
+              assert '170601' in d['assets']
+              z.extractall('verified')
+          PY
+      - name: Import and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p assets/fx33
+          cp -a "$RUNNER_TEMP/fx33/verified/assets/fx33/." assets/fx33/
+          git add assets/fx33
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --cached --quiet; then git commit -m "Import verified V0.33 original skill atlases"; git push origin main; fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || echo "Pages rebuild request unavailable; check Pages settings"

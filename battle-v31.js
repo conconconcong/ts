@@ -79,8 +79,8 @@ doBattleAction=function(action,...args){
  if(action==='item'){const before=tr.initial.get(h)?.hp||0;const received=tr.counters.flatMap(e=>e.hits).filter(x=>x.target===h&&x.type==='damage').reduce((n,x)=>n+x.amount,0);const gain=Math.max(0,Math.min(h.maxHp-before,h.hp-before+received));note(tr.hero,h,gain,'heal');}
  if(action==='capture'&&target&&(target.captured||b.win)){tr.hero.captured=target;}
  const events=[tr.hero];if(tr.pet)events.push(tr.pet);if(tr.dot?.hits.length)events.push(tr.dot);events.push(...tr.counters);
- let at=0;for(const ev of events){ev.at=at;ev.duration=ev.who==='dot'?380:ev.who==='enemy'?480:ev.action==='skill'?690:580;ev.impact=ev.who==='dot'?100:ev.who==='enemy'?225:ev.action==='skill'?330:260;const timing=window.V32_PET_FX?.timing(ev);if(timing){ev.duration=timing[0];ev.impact=timing[1];}at+=ev.who==='enemy'?300:ev.who==='dot'?230:ev.duration-70;}
- tr.events=events;tr.end=Math.max(...events.map(e=>e.at+e.impact+680),at+100);
+ let at=0;for(const ev of events){ev.at=at;ev.duration=ev.who==='dot'?380:ev.who==='enemy'?480:ev.action==='skill'?690:580;ev.impact=ev.who==='dot'?100:ev.who==='enemy'?225:ev.action==='skill'?330:260;const timing=window.V33_ORIGINAL_FX?.timing(ev)||window.V32_PET_FX?.timing(ev);if(timing){ev.duration=timing[0];ev.impact=timing[1];}at+=ev.who==='enemy'?300:ev.who==='dot'?230:ev.duration-70;}
+ tr.events=events;tr.end=Math.max(...events.map(e=>e.at+Math.max(e.duration,e.impact+680)),at+100);
  tr.start=time();tracks.set(b,tr);b.busyUntil=tr.start+tr.end;
  return result;
 };
@@ -193,7 +193,7 @@ function render(){
  if(animating){
   for(const ev of tr.events){
    const local=elapsed-ev.at,impact=local-ev.impact;
-   const petCustom=window.V32_PET_FX?.draw(ctx,ev,b,local,pos);
+   const petCustom=window.V33_ORIGINAL_FX?.draw(ctx,ev,b,local,pos)||window.V32_PET_FX?.draw(ctx,ev,b,local,pos);
    if(!petCustom&&local>=0&&local<ev.impact&&ev.action==='skill'){const origin=pos(b,ev.caster);glyph(origin[0],origin[1],24+local*.045,(palette[ev.style]||palette.holy)[1],.58*(1-local/ev.impact*.35),local/ev.impact);castTrail(ev,b,local/ev.impact);}
    if(!petCustom&&impact>=0&&impact<560){
     let targets=ev.targets.length?[...ev.targets]:[];
