@@ -2,7 +2,7 @@
 'use strict';
 let index=null,failed=false;const cache=new Map(),dir='./assets/fx33/';
 const bound={'水魔爆':{id:'170601',scope:'area'}};
-function load(id){if(cache.has(id))return cache.get(id);const a=index?.assets?.[id];if(!a)return null;const image=new Image(),r={a,image,ready:false};image.onload=()=>{r.ready=image.naturalWidth>=a.w*a.cols&&image.naturalHeight>=a.h*Math.ceil(a.frames/a.cols);};image.onerror=()=>{r.failed=true;};image.src=dir+a.src;cache.set(id,r);return r;}
+function load(id){if(cache.has(id))return cache.get(id);const a=index?.assets?.[id];if(!a)return null;const image=new Image(),r={a,image,ready:false};image.onload=()=>{r.ready=image.naturalWidth>=a.w*a.cols&&image.naturalHeight>=a.h*Math.ceil(a.frames/a.cols);};image.onerror=()=>{r.failed=true;};image.src=dir+a.src;cache.set(id,r);while(cache.size>7){const k=[...cache.keys()].find(k=>k!=='170601'&&k!==id);if(!k)break;cache.delete(k);}return r;}
 function resolve(ev){if(ev.who!=='pet'||ev.action!=='skill')return null;const rule=bound[ev.name];if(!rule)return null;const r=load(rule.id);return r?.ready?{...r,scope:rule.scope}:null;}
 function timing(ev){const r=resolve(ev);if(!r)return null;ev.v33Original=r.a.id;return [180+r.a.frames/r.a.fps*1000+80,180+Math.round(r.a.frames/r.a.fps*550)];}
 function targets(ev){const hits=(ev.hits||[]).filter(h=>h.type==='damage').map(h=>h.target);return [...new Set(hits.length?hits:[ev.target].filter(Boolean))];}

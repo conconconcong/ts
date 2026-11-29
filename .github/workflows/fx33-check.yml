@@ -1,0 +1,14 @@
+name: Original skill atlas checks
+on:
+  push:
+    branches: [main]
+    paths: ['fx33-runtime.js','fx33-test.cjs','assets/fx33/**','.github/workflows/fx33-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node fx33-test.cjs

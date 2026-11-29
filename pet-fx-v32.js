@@ -15,7 +15,7 @@ function style(ev){return ev.who==='pet'&&ev.action==='skill'?names[ev.name]||nu
 function timing(ev){return duration[style(ev)]||null;}
 function isMelee(ev){return melee.has(style(ev));}
 function actualTargets(ev,b){
- const targets=[...new Set((ev.hits||[]).filter(h=>h.type==='damage').map(h=>h.target))];const k=style(ev);
+ const k=style(ev), hits=ev.hits||[];const targets=[...new Set(hits.length?(k==='blessing'?hits.filter(h=>h.type==='heal'):hits.filter(h=>h.type==='damage')).map(h=>h.target):(ev.targets||[]))];
  if(k==='protect'||k==='flameGuard'||ev.name==='九转回魂'){return [state.player];}
  if(k==='manaPrayer'||k==='windBuff'||k==='holyBuff'||ev.name==='祈福')return [ev.caster];
  if(k==='blessing')return targets.length?targets:[ev.caster];
