@@ -5,6 +5,7 @@ const D=V30_DATA,S=D.skills,meta=new Map(V29_MODELS.filter(x=>x.kind==='pet').ma
 const uniq=a=>[...new Set(a)];
 const category=k=>meta.get(k)?.category||(k==='catdemon'||k==='foxrabbit'?'妖怪':k==='goldcrow'?'神兽':'野兽');
 function profile(p){
+ const historical=typeof p==='object'&&D.historical?.[p?.v36Identity];if(historical)return historical;
  const k=typeof p==='string'?p:p?.species||'cat',record=D.records[k];
  const native=V16_BEASTS[k]&&!(typeof p==='object'&&p?.name?.includes('飞天猫'))?V16_BEASTS[k]:null;
  if(native)return {name:native[0],source:'beastOld',status:'旧版图鉴天赋表；模型对应仍依现有识别',groups:native.slice(3),apt:native[2],category:category(k)};
@@ -18,7 +19,7 @@ function active(n){return V07_ACTIVE.includes(n);}
 for(const [n,d] of Object.entries(S)){
  if(!V14_SKILLS.includes(n))V14_SKILLS.push(n);
  if(d.type!=='被动'&&!V07_ACTIVE.includes(n))V07_ACTIVE.push(n);
- if(!V07_ITEMS['天赋精华·'+n])V07_ITEMS['天赋精华·'+n]=60;
+ if(!Object.hasOwn(V08_BOOKS,n)&&!V07_ITEMS['天赋精华·'+n])V07_ITEMS['天赋精华·'+n]=60;
  V11_DESC[n]=d.desc;
 }
 if(typeof V17_GOODS!=='undefined')for(const [n,c] of Object.entries(V07_ITEMS))if(!V17_GOODS.some(g=>g[0]===n))V17_GOODS.push([n,c]);
@@ -38,7 +39,7 @@ function template(p,limit=3){
 const oldLearn=v08Learn;
 v08Learn=function(n,kind='普通'){
  const p=state.pet;
- if(kind==='天赋'&&p&&!p.skillData.some(s=>s.name===n)&&!allowed(p).includes(n)){v07Message='该技能不属于当前宠物的已登记技能池';return;}
+ if(kind==='天赋'&&p&&!p.skillData.some(s=>s.name===n)&&!talents(p).includes(n)&&!(D.activity[p.species]||[]).includes(n)){v07Message='该技能不属于当前宠物的已登记技能池';return;}
  return oldLearn(n,kind);
 };
 const oldDraft=v14DraftFor;
@@ -120,12 +121,13 @@ function scopeTargets(b,target,scope,random=Math.random){
  if(!b.enemies)return [];
  const others=b05Alive(b).filter(x=>x!==target);
  if(scope==='all')return others;
+ if(scope==='two')return others.slice(0,1);
  // Existing engine has fixed formation coordinates, so use Manhattan distance to form a local cross.
  const pos=typeof B05_POS!=='undefined'?B05_POS:null;
  if(!pos||!pos[target.index])return scope==='cross'?others.slice(0,2):scope==='adjacent'&&random()<.4?others.slice(0,1):[];
  const [x,y]=pos[target.index];
  const near=others.filter(o=>pos[o.index]).map(o=>({o,dist:Math.abs(pos[o.index][0]-x)+Math.abs(pos[o.index][1]-y),dx:Math.abs(pos[o.index][0]-x),dy:Math.abs(pos[o.index][1]-y)})).sort((a,b)=>a.dist-b.dist);
- if(scope==='cross')return near.filter(z=>z.dx<=15||z.dy<=15).slice(0,4).map(z=>z.o);
+ if(scope==='cross')return (target.index===0?near:near.filter(z=>z.o.index===0)).slice(0,4).map(z=>z.o);
  if(scope==='adjacent'&&random()<.4)return near.slice(0,1).map(z=>z.o);
  return [];
 }
@@ -151,6 +153,7 @@ petTurn=function(){
    r.message=r.message.replace(/造成 \d+ 点伤害/, '造成 '+r.damage+' 点伤害');}
   return r;
  }
+ if(def.effect==='reviveAlly'||def.effect==='hitBuff')return {damage:0,message:def.effect==='reviveAlly'?'九转回魂：当前单人战斗没有可复活的倒下队友。':'月蚀：命中系统尚未恢复，暂不消耗法力。'};
  const r=bounded(Number(skill.rank)||1,1,10),cost=5+r*2;
  if(p.mp<cost)return oldTurn();
  p.mp-=cost;p.life=Math.max(0,p.life-def.life);b.petFx='cast';b.petAt=performance.now();p.cultivation=Math.min(p.cultCap,p.cultivation+1);
@@ -161,6 +164,8 @@ petTurn=function(){
   if(def.effect==='healHero'){let v=Math.min(h.maxHp-h.hp,Math.ceil(h.maxHp*(.12+r*.02)));h.hp+=v;msg+=' 人物恢复 '+v+' 气血（单机近似）。';}
   if(def.effect==='mana'){let v=Math.min(p.maxMp-p.mp,8+r*5);p.mp+=v;msg+=' 恢复 '+v+' 法力。';}
   if(def.effect==='guard')b.v30GuardRound=b.round;
+  if(def.effect==='defenseBuff'){b.v36DefenseUntil=b.round+2;b.v36DefenseRank=r;msg+=' 友方防御提升。';}
+  if(def.effect==='hpBuff'){b.v36HpShield=Math.max(b.v36HpShield||0,Math.ceil(h.maxHp*(.08+r*.02)));msg+=' 获得临时气血护盾（单机近似）。';}
   if(def.effect==='reflect'){b.v30ReflectUntil=b.round+2;b.v30ReflectRank=r;}
   if(def.effect==='dodge')b.v30DodgeUntil=b.round+3;
   if(def.effect==='magicBuff')b.v30MagicUntil=b.round+3;
@@ -186,6 +191,8 @@ petTurn=function(){
 };
 const enemyHit=v20EnemyHit;
 v20EnemyHit=function(b,heroDamage,raw=heroDamage){
+ if(b.v36DefenseUntil>=b.round){const f=Math.max(.6,1-(b.v36DefenseRank||1)*.025-.08);heroDamage=Math.max(1,Math.round(heroDamage*f));raw=Math.max(1,Math.round(raw*f));}
+ if(b.v36HpShield>0&&!state.cheats.godMode){const used=Math.min(b.v36HpShield,heroDamage);b.v36HpShield-=used;heroDamage-=used;}
  const p=state.pet;
  if(!p||!state.petActive||p.hp<=0||state.cheats.godMode||!Number.isFinite(raw)||raw<=0)return enemyHit(b,heroDamage,raw);
  const guard=b.v30GuardRound===b.round;

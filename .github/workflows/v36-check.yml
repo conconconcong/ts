@@ -1,0 +1,30 @@
+name: World V0.36 data and browser check
+on:
+  push:
+    branches: [main]
+    paths: ['world-v36*','pet-v36*','pet-v30*','pet-v16.js','game-1.js','integration-v21.js','index.html','.github/workflows/v36-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node --check world-v36.js
+          node --check pet-v36.js
+          node --check pet-v30.js
+          node world-v36-test.cjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Browser regression
+        run: |
+          python3 -m http.server 8765 >/tmp/v36-http.log 2>&1 &
+          sleep 2
+          node world-v36-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v36-screenshots
+          path: v36-screenshots
