@@ -204,7 +204,7 @@ function render(){
    if(impact>=0&&impact<680){const count=new Map();for(const hit of ev.hits){const i=count.get(hit.target)||0;floating(hit,b,impact/680,i);count.set(hit.target,i+1);}}
   }
   const current=[...tr.events].reverse().find(e=>elapsed>=e.at&&elapsed<e.at+e.duration);
-  if(current){const txt=current.who==='hero'?'人物 · '+current.name:current.who==='pet'?'宠物 · '+current.name:current.who==='dot'?'持续伤害':current.name+' · 反击';ctx.save();ctx.font='bold 18px Microsoft YaHei,sans-serif';ctx.textAlign='center';const w=Math.min(380,ctx.measureText(txt).width+44);ctx.fillStyle='#2e261ad9';ctx.fillRect(W/2-w/2,24,w,31);ctx.strokeStyle='#ba9b57';ctx.strokeRect(W/2-w/2,24,w,31);ctx.fillStyle='#ffe9b0';ctx.fillText(txt,W/2,46);ctx.restore();}
+  if(current){const txt=current.who==='hero'?'人物 · '+current.name:current.who==='pet'?'宠物 · '+current.name+(current.v34Binding?.trial?' · 试配':''):current.who==='dot'?'持续伤害':current.name+' · 反击';ctx.save();ctx.font='bold 18px Microsoft YaHei,sans-serif';ctx.textAlign='center';const w=Math.min(380,ctx.measureText(txt).width+44);ctx.fillStyle='#2e261ad9';ctx.fillRect(W/2-w/2,24,w,31);ctx.strokeStyle='#ba9b57';ctx.strokeRect(W/2-w/2,24,w,31);ctx.fillStyle='#ffe9b0';ctx.fillText(txt,W/2,46);ctx.restore();}
  }
  ents.forEach(e=>e.bar());
 }
