@@ -46,7 +46,7 @@ petTurn=function(){
  q.pet.style=realSkill?skillStyle(selected,'pet'):q.pet.action==='defend'?'guard':'claw';
  q.pet.mode=realSkill?window.V30_SKILLS?.skills[selected]?.mode:null;
  if(p.hp>before)note(q.pet,p,p.hp-before,'heal');if(state.player.hp>hp)note(q.pet,state.player,state.player.hp-hp,'heal');
- if(p.mp>mp)note(q.pet,p,p.mp-mp,'mana');
+ if(p.mp>mp)note(q.pet,p,p.mp-mp,'mana');else if(p.mp<mp)q.pet.manaCost=mp-p.mp;
  if(b.petAt===oldAt&&q.pet.action==='attack'&&!result.damage)q.pet=null;
  return result;
 };
@@ -66,14 +66,16 @@ v20EnemyHit=function(b,heroDamage,raw=heroDamage){
 const oldAction=doBattleAction;
 doBattleAction=function(action,...args){
  const b=state.battle;
- if(!b||b.win||b.loss||b.resolved||!['attack','skill','defend','item','capture'].includes(action)||time()<(b.busyUntil||0))return oldAction(action,...args);
+ if(!b||b.win||b.loss||b.resolved||!['attack','skill','defend','item','capture'].includes(action))return oldAction(action,...args);
+ if(time()<(b.busyUntil||0))return;
  const h=state.player,p=state.pet,target=b.enemy,actors=[h,...(p?[p]:[]),...(b.enemies||[b.enemy])].filter(Boolean);
  const tr={b,start:time(),initial:new Map(actors.map(o=>[o,{hp:o.hp,max:o.maxHp,mp:o.mp,maxMp:o.maxMp,captured:!!o.captured}])),hero:event('hero',action,action==='attack'?'普通攻击':action==='skill'?(h.v17?.selected||'人物技能'):action==='capture'?'捕捉':action==='item'?'使用药品':'防御',target),pet:null,dot:null,counters:[],phase:'hero'};
- tr.hero.caster=h;let round=b.round,actionAt=b.actionAt,wasWin=b.win,wasLoss=b.loss,wasResolved=b.resolved,previous=pending;
+ tr.hero.caster=h;const heroMP=h.mp;let round=b.round,actionAt=b.actionAt,wasWin=b.win,wasLoss=b.loss,wasResolved=b.resolved,previous=pending;
  pending=tr;
  let result;try{result=oldAction(action,...args);}finally{pending=previous;}
  if(state.battle!==b)return result;
  if(b.round===round&&b.actionAt===actionAt&&b.win===wasWin&&b.loss===wasLoss&&b.resolved===wasResolved&&!tr.hero.hits.length&&!tr.pet&&!tr.counters.length)return result;
+ if(h.mp<heroMP)tr.hero.manaCost=heroMP-h.mp;
  if(action==='item'){const before=tr.initial.get(h)?.hp||0;const received=tr.counters.flatMap(e=>e.hits).filter(x=>x.target===h&&x.type==='damage').reduce((n,x)=>n+x.amount,0);const gain=Math.max(0,Math.min(h.maxHp-before,h.hp-before+received));note(tr.hero,h,gain,'heal');}
  if(action==='capture'&&target&&(target.captured||b.win)){tr.hero.captured=target;}
  const events=[tr.hero];if(tr.pet)events.push(tr.pet);if(tr.dot?.hits.length)events.push(tr.dot);events.push(...tr.counters);
@@ -86,7 +88,7 @@ function visual(b,o,tr,elapsed){
  if(!tr||elapsed>=tr.end)return {hp:o.hp,max:o.maxHp,mp:o.mp,maxMp:o.maxMp,captured:!!o.captured};
  const old=tr.initial.get(o);if(!old)return {hp:o.hp,max:o.maxHp,mp:o.mp,maxMp:o.maxMp,captured:!!o.captured};
  const v={...old};
- for(const ev of tr.events){if(elapsed<ev.at+ev.impact)continue;for(const hit of ev.hits){if(hit.target!==o)continue;if(hit.type==='mana')v.mp=clamp(finite(v.mp)+hit.amount,0,finite(v.maxMp));else v.hp=clamp(v.hp+(hit.type==='heal'?hit.amount:-hit.amount),0,v.max);}
+ for(const ev of tr.events){if(elapsed>=ev.at&&ev.caster===o&&ev.manaCost)v.mp=clamp(finite(v.mp)-ev.manaCost,0,finite(v.maxMp));if(elapsed<ev.at+ev.impact)continue;for(const hit of ev.hits){if(hit.target!==o)continue;if(hit.type==='mana')v.mp=clamp(finite(v.mp)+hit.amount,0,finite(v.maxMp));else v.hp=clamp(v.hp+(hit.type==='heal'?hit.amount:-hit.amount),0,v.max);}
  if(ev.captured===o)v.captured=true;
  }
  return v;
@@ -150,8 +152,8 @@ function moving(o,base,b,tr,elapsed){
  return {xy,anim,started:tr.start+ev.at,ev};
 }
 function roleSprite(key,anim,side,x,y,height,started,t){
- if(!ORIGINAL_ROLES[key])return;
- const role=ORIGINAL_ROLES[key],frame=role.frames[role.actions['stand'+side]?.[0]??role.actions.standRB[0]];
+ if(!meta.has(key)&&!ORIGINAL_ROLES[key])return;
+ const role=ORIGINAL_ROLES[key],frame=role?.frames[role.actions['stand'+side]?.[0]??role.actions.standRB[0]];
  const scale=meta.has(key)?height*.29/31:height/Math.max(1,frame?.h||100);
  b05Actor(key,anim+side,x,y,clamp(scale,.16,2.2),started,t);
 }
