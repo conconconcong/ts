@@ -176,7 +176,7 @@ function render(){
  const b=state.battle;if(!b)return;
  const t=time(),tr=tracks.get(b),elapsed=tr?t-tr.start:Infinity,animating=!!tr&&elapsed<tr.end;
  const stage=document.querySelector('.world-stage');stage?.classList.toggle('v31-animating',animating);
- const bg=img[currentMap().bg+'-HD']||img[currentMap().bg];
+ const hd=img[currentMap().bg+'-HD'],mini=img[currentMap().bg];const bg=hd?.complete&&hd.naturalWidth?hd:mini;
  if(bg?.complete&&bg.naturalWidth){let sw=bg.naturalWidth*.86,sh=Math.min(bg.naturalHeight,sw*H/W);sw=sh*W/H;ctx.drawImage(bg,(bg.naturalWidth-sw)*.5,(bg.naturalHeight-sh)*.34,sw,sh,0,0,W,H);}else{ctx.fillStyle='#92aa63';ctx.fillRect(0,0,W,H);}
  ctx.fillStyle='#18251918';ctx.fillRect(0,0,W,H);
  const hero=state.player,pet=state.pet,foes=b.enemies||[b.enemy],selected=b.enemies?b.enemies[b.selected]:b.enemy;
@@ -184,9 +184,9 @@ function render(){
  function add(o,base,ally,kind){
   if(!o)return;const v=visual(b,o,tr,elapsed);if(v.captured)return;
   const motion=v.hp>0?moving(o,base,b,tr,elapsed):{xy:base,anim:'down'},[x,y]=motion.xy;
-  const scale=kind==='hero'?108:kind==='pet'?93:95;
-  ents.push({y,draw:()=>{ellipse(x,y+2,kind==='hero'?28:26,8,'#172014',.32,3);if(kind==='hero')heroSprite(o,motion.anim,x,y,t,motion.started);else roleSprite(kind==='pet'?petRole(o):o.role||enemyRole(b),motion.anim,ally?'LT':'RB',x,y,scale,motion.started,t);},bar:()=>bar(base[0],base[1]-(kind==='hero'?126:112),o,v,ally,ally)});
-  if(!ally&&o===selected&&v.hp>0&&!b.win&&!b.loss&&!b.resolved){ellipse(base[0],base[1]+1,43,14,'#f8db88',.8,2.5);ellipse(base[0],base[1]+1,35,11,'#fff2b0',.48,1);}
+  const scale=kind==='hero'?116:kind==='pet'?106:104;
+  ents.push({y,draw:()=>{ellipse(x,y+2,kind==='hero'?28:26,8,'#172014',.32,3);if(kind==='hero')heroSprite(o,motion.anim,x,y,t,motion.started);else roleSprite(kind==='pet'?petRole(o):o.role||enemyRole(b),motion.anim,ally?'LT':'RB',x,y,scale,motion.started,t);},bar:()=>bar(base[0],base[1]-(kind==='hero'?136:124),o,v,ally,ally)});
+  if(!ally&&!animating&&v.hp>0&&!b.win&&!b.loss&&!b.resolved){if(o===selected){ellipse(base[0],base[1]+1,43,14,'#f8db88',.9,2.5);ellipse(base[0],base[1]+1,35,11,'#fff2b0',.6,1);}if(state.petActive&&pet?.hp>0&&Number.isInteger(b.v37PetTarget)&&o.index===b.v37PetTarget){ellipse(base[0],base[1]+1,49,18,'#92e2da',.9,2);}}
  }
  for(const foe of foes)add(foe,pos(b,foe),false,'enemy');add(hero,HERO,true,'hero');if(pet&&state.petActive)add(pet,PET,true,'pet');
  ents.sort((a,b)=>a.y-b.y).forEach(e=>e.draw());
@@ -207,6 +207,7 @@ function render(){
   if(current){const txt=current.who==='hero'?'人物 · '+current.name:current.who==='pet'?'宠物 · '+current.name+(current.v34Binding?.trial?' · 试配':''):current.who==='dot'?'持续伤害':current.name+' · 反击';ctx.save();ctx.font='bold 18px Microsoft YaHei,sans-serif';ctx.textAlign='center';const w=Math.min(380,ctx.measureText(txt).width+44);ctx.fillStyle='#2e261ad9';ctx.fillRect(W/2-w/2,24,w,31);ctx.strokeStyle='#ba9b57';ctx.strokeRect(W/2-w/2,24,w,31);ctx.fillStyle='#ffe9b0';ctx.fillText(txt,W/2,46);ctx.restore();}
  }
  ents.forEach(e=>e.bar());
+ window.V37_BATTLE?.frame(b,animating,tr,elapsed);
 }
 drawBattle=render;
 // The original pointer listener closes over the same B05_POS array, updated in game-1.

@@ -1,0 +1,30 @@
+name: Battle V0.37 command UI
+on:
+  push:
+    branches: [main]
+    paths: ['battle-v37*','battle-v31.js','game-1.js','index.html','.github/workflows/v37-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --check battle-v37.js && node --check game-1.js && node battle-v31-test.cjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: |
+          if command -v google-chrome >/dev/null; then
+            echo "CHROME_BIN=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - run: |
+          python3 -m http.server 8765 >/tmp/v37-http.log 2>&1 &
+          sleep 2
+          node battle-v37-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v37-screenshots
+          path: v37-screenshots
